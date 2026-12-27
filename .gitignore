@@ -54,3 +54,8 @@ Thumbs.db
 
 # TypeScript
 *.tsbuildinfo
+
+# Tasador: datos descargados y Python
+/datos/
+/tasador/datos/
+__pycache__/

@@ -65,10 +65,25 @@ class Predio:
     calidad: str | None  # 1 superior … 5 inferior, de la línea más grande
     material: str | None
     lineas_construccion: int
+    bien_comun: bool = False  # el rol participa de un bien común (copropiedad)
+    rol_bien_comun: str | None = None  # identifica el edificio o condominio
 
     @property
     def rol(self) -> str:
         return f"{self.manzana}-{self.predio}"
+
+    @property
+    def tipologia(self) -> str | None:
+        """Casa o departamento, deducido del catastro (criterio propio).
+
+        El SII no informa la tipología. Se considera departamento la vivienda
+        en copropiedad sin terreno propio; el resto de las viviendas, casa.
+        """
+        if self.destino != "H" or self.superficie_construida <= 0:
+            return None
+        if self.bien_comun and not self.superficie_terreno:
+            return "departamento"
+        return "casa"
 
 
 @dataclass(frozen=True)
@@ -120,7 +135,7 @@ def interpretar(
 
     predios: dict[tuple[str, str], Predio] = {}
 
-    def agregar(serie: str, p: list[str], terreno: int | None, ubicacion: str) -> None:
+    def agregar(serie: str, p: list[str], terreno: int | None, ubicacion: str, rol_comun: str | None) -> None:
         manzana, predio = _numero(p[1]), _numero(p[2])
         lineas = construcciones.get((serie, manzana, predio), [])
         superficie, anio, calidad, material = _resumir_lineas(lineas)
@@ -133,12 +148,14 @@ def interpretar(
             ubicacion=ubicacion, superficie_terreno=terreno,
             superficie_construida=superficie, anio_construccion=anio,
             calidad=calidad, material=material, lineas_construccion=len(lineas),
+            bien_comun=rol_comun is not None, rol_bien_comun=rol_comun,
         )
 
     for p in _filas(roles_n, 19, "roles no agrícolas"):
-        agregar("N", p, int(p[14]), p[15].strip())
+        rol_comun = f"{_numero(p[9])}-{_numero(p[10])}" if int(p[9]) != 0 else None
+        agregar("N", p, int(p[14]), p[15].strip(), rol_comun)
     for p in _filas(roles_a, 9, "roles agrícolas"):
-        agregar("A", p, None, p[8].strip())
+        agregar("A", p, None, p[8].strip(), None)
     return predios
 
 

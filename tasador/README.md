@@ -19,23 +19,48 @@ en `reports/`.
   operación (vivienda, sitio, agrícola, etc.) y calcula UF/m² de las ventas
   de vivienda.
 
-## Qué falta para cerrar la Etapa 0
+- `analisis/linea_base.py`: primera medición de error contra precios de
+  escritura, reentrenando cada trimestre.
 
-- Detalle Catastral de Talca (código SII 07201) y de Santiago Centro (13101).
-  El único recibido hasta ahora es San Rafael (07210), que sirvió para probar
-  el cruce pero es demasiado pequeño para concluir algo sobre precisión.
-- Filtro de actos que no son compraventas de mercado.
-- Coordenadas por rol.
+## Resultado de la Etapa 0 en Talca (27-12-2026)
+
+Datos: transferencias con corte 01-12-2026 y catastro 2026-2.
+
+- 98,2% de las transferencias válidas desde 2019 cruzan con un rol del catastro.
+- 20.860 operaciones son la venta de una sola vivienda con superficie y año.
+- 40% de esas ventas está pactada en pesos. Son mucho más dispersas y baratas
+  que las pactadas en UF para propiedades equivalentes, así que se excluyen
+  del entrenamiento (criterio propio; ver `linea_base.py`).
+- Prueba rodante 2025-2026 sobre ventas en UF (2.661): error mediano 12,7%
+  sin usar el avalúo fiscal y 11,9% usándolo; 67% y 70% de las estimaciones
+  dentro de ±20%; sesgo mediano de -5% (subestima). El error medio es mucho
+  mayor (26% y 22%) por operaciones atípicas que el filtro no elimina.
+- Sobre todas las ventas del período (4.472, con las de pesos) el error
+  mediano es 19%.
+
+Es una línea base sin coordenadas, sin capa de comparables y sin ajuste de
+tendencia. No es el motor del producto.
+
+## Qué falta
+
+- Detalle Catastral de Santiago Centro (código SII 13101) y del resto del
+  Gran Santiago. San Rafael (07210) se usó solo para probar el cruce.
+- Mejor filtro de actos que no son compraventas de mercado.
+- Coordenadas por rol, comparables e intervalos de confianza.
 
 ## Uso
 
-Requiere Python 3.11 o superior, sin dependencias.
+Requiere Python 3.11 o superior. La ingesta no tiene dependencias; la medición
+de error usa las de `requirements-analisis.txt`.
 
     python3 -m tasador.ingesta.f2890 descargar --destino datos/f2890
     python3 -m tasador.ingesta.uf --desde 2015 --hasta 2026 --destino datos/uf.csv
     python3 -m tasador.analisis.cruce --f2890 datos/f2890/f2890_2026-12-01.zip \
         --corte 2026-12-01 --catastro datos/catastro/BRTMPCATAS_2026_2_07201.zip \
         --comuna TALCA --desde 2019-01-01 --uf datos/uf.csv
+    python3 -m tasador.analisis.linea_base --f2890 datos/f2890/f2890_2026-12-01.zip \
+        --corte-archivo 2026-12-01 --catastro datos/catastro/BRTMPCATAS_2026_2_07201.zip \
+        --comuna TALCA --uf datos/uf.csv
     python3 -m unittest discover -s tasador/tests -t .
 
 Los archivos descargados no se versionan (`tasador/datos/` y `datos/` están

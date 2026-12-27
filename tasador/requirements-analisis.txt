@@ -1,0 +1,4 @@
+# Solo para tasador/analisis/linea_base.py. La ingesta no tiene dependencias.
+numpy>=2.0
+pandas>=2.2
+lightgbm>=4.5

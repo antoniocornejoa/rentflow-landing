@@ -55,6 +55,19 @@ class Catastro(unittest.TestCase):
         self.assertEqual(casa.calidad, "3")
         self.assertEqual(casa.lineas_construccion, 3)
 
+    def test_tipologia_distingue_casa_de_departamento(self):
+        depto = (
+            "99999|00020|00101|CALLE FALSA 500 DP 101                  |000000030000000|0000000000000|H|000000030000000"
+            "|99999|00020|00900|00000|00000|00000|000000000|U|00000|00000|00000|"
+        )
+        linea = "99999|00020|00101|0001|B |3|2015|000000055|H|  |012|"
+        todos = catastro.interpretar([*ROLES_N, depto], [*LINEAS_N, linea], ROLES_A, LINEAS_A)
+        self.assertEqual(todos[("20", "101")].tipologia, "departamento")
+        self.assertEqual(todos[("20", "101")].rol_bien_comun, "20-900")
+        self.assertEqual(todos[("10", "5")].tipologia, "casa")
+        self.assertIsNone(todos[("10", "120")].tipologia)  # estacionamiento
+        self.assertIsNone(todos[("11", "1")].tipologia)  # sitio eriazo
+
     def test_predio_agricola_separa_suelo_de_construccion(self):
         parcela = predios()[("500", "2")]
         self.assertEqual(parcela.serie, "A")
